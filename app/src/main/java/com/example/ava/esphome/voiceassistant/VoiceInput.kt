@@ -106,11 +106,27 @@ class VoiceInputImpl(
         if (muted) emptyFlow()
         else currentInput.flatMapLatest { (microphone, wakeWords, stopWords) ->
             channelFlow {
+                val preRollBuffer = ArrayDeque<ByteString>()
+                val maxPreRollChunks = 12
+                var wasStreaming = false
                 while (isActive) {
                     val audio = microphone.read()
+                    val chunk = ByteString.copyFrom(audio)
+                    audio.rewind()
                     if (isStreaming) {
-                        send(AudioResult.Audio(ByteString.copyFrom(audio)))
-                        audio.rewind()
+                        if (!wasStreaming) {
+                            while (preRollBuffer.isNotEmpty()) {
+                                send(AudioResult.Audio(preRollBuffer.removeFirst()))
+                            }
+                            wasStreaming = true
+                        }
+                        send(AudioResult.Audio(chunk))
+                    } else {
+                        wasStreaming = false
+                        preRollBuffer.addLast(chunk)
+                        while (preRollBuffer.size > maxPreRollChunks) {
+                            preRollBuffer.removeFirst()
+                        }
                     }
                     // Always run audio through the models, even if not currently streaming, to keep
                     // their internal state up to date
