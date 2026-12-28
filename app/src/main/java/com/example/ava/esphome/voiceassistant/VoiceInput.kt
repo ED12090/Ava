@@ -109,8 +109,21 @@ class VoiceInputImpl(
                 val postWakeBuffer = ArrayDeque<ByteString>()
                 val maxPostWakeChunks = 60
                 var bufferingAfterWake = false
+                val micGain = try {
+                    java.io.File("/data/local/tmp/ava_mic_gain").readText().trim().toFloat().coerceIn(0.5f, 4.0f)
+                } catch (_: Exception) {
+                    1.75f
+                }
                 while (isActive) {
                     val audio = microphone.read()
+                    if (micGain != 1.0f) {
+                        val dup = audio.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                        val sb = dup.asShortBuffer()
+                        for (i in 0 until sb.remaining()) {
+                            val boosted = (sb.get(i) * micGain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                            sb.put(i, boosted.toShort())
+                        }
+                    }
                     val chunk = ByteString.copyFrom(audio)
                     audio.rewind()
                     if (isStreaming) {
