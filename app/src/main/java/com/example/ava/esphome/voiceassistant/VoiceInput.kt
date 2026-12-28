@@ -106,32 +106,31 @@ class VoiceInputImpl(
         if (muted) emptyFlow()
         else currentInput.flatMapLatest { (microphone, wakeWords, stopWords) ->
             channelFlow {
-                val preRollBuffer = ArrayDeque<ByteString>()
-                val maxPreRollChunks = 12
-                var wasStreaming = false
+                val postWakeBuffer = ArrayDeque<ByteString>()
+                val maxPostWakeChunks = 60
+                var bufferingAfterWake = false
                 while (isActive) {
                     val audio = microphone.read()
                     val chunk = ByteString.copyFrom(audio)
                     audio.rewind()
                     if (isStreaming) {
-                        if (!wasStreaming) {
-                            while (preRollBuffer.isNotEmpty()) {
-                                send(AudioResult.Audio(preRollBuffer.removeFirst()))
-                            }
-                            wasStreaming = true
+                        while (postWakeBuffer.isNotEmpty()) {
+                            send(AudioResult.Audio(postWakeBuffer.removeFirst()))
                         }
+                        bufferingAfterWake = false
                         send(AudioResult.Audio(chunk))
-                    } else {
-                        wasStreaming = false
-                        preRollBuffer.addLast(chunk)
-                        while (preRollBuffer.size > maxPreRollChunks) {
-                            preRollBuffer.removeFirst()
+                    } else if (bufferingAfterWake) {
+                        postWakeBuffer.addLast(chunk)
+                        while (postWakeBuffer.size > maxPostWakeChunks) {
+                            postWakeBuffer.removeFirst()
                         }
                     }
                     // Always run audio through the models, even if not currently streaming, to keep
                     // their internal state up to date
                     wakeWord.detect(audio).forEach {
                         wakeWords[it]?.let { detected ->
+                            postWakeBuffer.clear()
+                            bufferingAfterWake = true
                             send(AudioResult.WakeDetected(detected.wakeWord.wake_word))
                         } ?: stopWords[it]?.let {
                             send(AudioResult.StopDetected())
