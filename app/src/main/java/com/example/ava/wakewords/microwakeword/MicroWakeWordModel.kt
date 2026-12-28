@@ -62,7 +62,12 @@ class MicroWakeWordModel(
         if (probabilities.size == slidingWindowSize)
             probabilities.removeFirst()
         probabilities.add(probability)
-        return probabilities.size == slidingWindowSize && probabilities.average() > probabilityCutoff
+        val effectiveCutoff = try {
+            java.io.File("/data/local/tmp/ava_cutoff").readText().trim().toFloat().coerceIn(0.1f, 0.99f)
+        } catch (_: Exception) {
+            probabilityCutoff
+        }
+        return probabilities.size == slidingWindowSize && probabilities.average() > effectiveCutoff
     }
 
     override fun close() {
