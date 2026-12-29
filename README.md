@@ -1,3 +1,15 @@
+> **Note:** This is a personal fork of [`brownard/Ava`](https://github.com/brownard/Ava) tuned for a rooted **Onn 4K Pro** running Android TV 14. **All changes in this fork were AI-generated** (with testing/verification on hardware).
+>
+> ### Changes from upstream
+> - **Built-in speaker TTS routing** (`DeviceBuilder.kt`, `Media3MediaPlayer.kt`): Uses `USAGE_ASSISTANT` + `AUDIO_CONTENT_TYPE_SPEECH` and calls `setPreferredAudioDevice(TYPE_BUILTIN_SPEAKER)` on `ttsPlayer` so TTS plays out of the box speaker when the TV is off (matching Google Assistant's `OUT_SPEAKER` audio patch) and restores HDMI afterward.
+> - **Runtime-configurable wake-word sensitivity** (`MicroWakeWordModel.kt`, `VoiceInput.kt`):
+>   - Reads `/data/local/tmp/ava_cutoff` (`0.1`–`0.99`, falls back to model JSON) so the wake-word probability cutoff can be tuned live without rebuilding.
+>   - Reads `/data/local/tmp/ava_mic_gain` (`0.5`–`4.0`, default `1.75`) for an optional software PCM mic gain boost.
+> - **Wake-word responsiveness** (`alexa.json`, `okay_nabu.json`, `VoiceInput.kt`): Lowered default cutoffs (`0.45`), reduced Alexa's `sliding_window_size` (`5` → `3`), and added a post-wake-detection-only buffer to capture speech immediately after detection while Home Assistant connects.
+> - **CI build** (`.github/workflows/release.yml`): Switched to `assembleDebug` artifact builds so the fork can compile APKs on GitHub Actions without upstream signing secrets.
+
+---
+
 # Android Voice Assistant (Ava)
 
 Experimental Android voice assistant for [Home Assistant][homeassistant] that uses the [ESPHome][esphome] protocol.
