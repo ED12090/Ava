@@ -4,7 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC
 import androidx.media3.common.C.AUDIO_CONTENT_TYPE_SPEECH
-import androidx.media3.common.C.USAGE_ALARM
+import androidx.media3.common.C.USAGE_ASSISTANT
 import androidx.media3.common.C.USAGE_MEDIA
 import com.example.ava.esphome.EspHomeDevice
 import com.example.ava.esphome.android.logger.TimberLogger
@@ -114,7 +114,7 @@ class DeviceBuilder @Inject constructor(
         val playerSettings = get()
         return VoiceOutputImpl(
             ttsPlayer = context.media3MediaPlayer(
-                USAGE_ALARM,
+                USAGE_ASSISTANT,
                 AUDIO_CONTENT_TYPE_SPEECH,
                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
 
