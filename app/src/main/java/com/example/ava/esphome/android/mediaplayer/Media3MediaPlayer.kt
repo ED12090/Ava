@@ -52,7 +52,15 @@ fun Context.media3MediaPlayer(usage: Int, contentType: Int, focusGain: Int): Med
                     )
                 )
             )
-            .build()
+            .build().apply {
+                if (usage == androidx.media3.common.C.USAGE_ASSISTANT) {
+                    val speaker = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                        .firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    if (speaker != null) {
+                        setPreferredAudioDevice(speaker)
+                    }
+                }
+            }
     }
 }
 
